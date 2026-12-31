@@ -19,15 +19,30 @@
   <rect width="1200" height="360" rx="24" fill="url(#bg)"/>
   <circle cx="1010" cy="80" r="300" fill="url(#glow)"/>
   <path d="M0 300C240 225 390 380 660 285s365-95 540-20v95H0Z" fill="#0b1421" opacity=".36"/>
-  <g fill="none" stroke="#8fc9ef" stroke-opacity=".12">
-    <circle cx="1030" cy="180" r="116" stroke-width="2"/>
-    <circle cx="1030" cy="180" r="84" stroke-width="1.5"/>
-    <path d="M930 180h200M1030 80v200"/>
+  <g fill="none" stroke="#8fc9ef" stroke-opacity=".16">
+    <circle cx="1020" cy="178" r="130" stroke-width="2"/>
+    <circle cx="1020" cy="178" r="105" stroke-width="1.5" stroke-dasharray="3 10"/>
   </g>
-  <g transform="translate(900 105)" fill="none" stroke="url(#accent)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M69 126a48 48 0 1 1 45-64l75 0a23 23 0 0 1 23 23v15a23 23 0 0 1-23 23h-16v23h-29v-23h-30a48 48 0 0 1-45 3Z"/>
-    <circle cx="68" cy="78" r="15"/>
+  <g transform="translate(922 68)">
+    <rect x="18" y="8" width="128" height="220" rx="25" fill="#111d2b" stroke="#9bcff1" stroke-width="5"/>
+    <rect x="29" y="29" width="106" height="177" rx="15" fill="#1b2c40"/>
+    <rect x="61" y="18" width="42" height="5" rx="2.5" fill="#7fa9c8"/>
+    <circle cx="82" cy="217" r="4" fill="#7fa9c8"/>
+    <circle cx="82" cy="67" r="19" fill="#223b55" stroke="#66c0f4" stroke-width="3"/>
+    <path d="M82 54v15l9 6" fill="none" stroke="#b9e2fb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#dce8f3">
+      <circle cx="50" cy="112" r="4"/><circle cx="67" cy="112" r="4"/><circle cx="84" cy="112" r="4"/><circle cx="101" cy="112" r="4"/><circle cx="118" cy="112" r="4"/>
+    </g>
+    <rect x="48" y="137" width="68" height="7" rx="3.5" fill="#36516b"/>
+    <rect x="48" y="137" width="46" height="7" rx="3.5" fill="url(#accent)"/>
+    <text x="82" y="174" text-anchor="middle" fill="#b8d6eb" font-family="Segoe UI, sans-serif" font-size="18" font-weight="600" letter-spacing="3">•••••</text>
   </g>
+  <g transform="translate(1017 178)">
+    <path d="M0 -62 54 -42v40c0 38-24 63-54 78C-30 61-54 36-54-2v-40Z" fill="#1c3852" stroke="#8fd0f6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="m-25 1 17 17 34-37" fill="none" stroke="#b8e6ff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="1120" cy="98" r="7" fill="#66c0f4"/>
+  <circle cx="1129" cy="251" r="5" fill="#a9d8f5" opacity=".8"/>
   <text x="72" y="145" fill="#f3f7fb" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="62" font-weight="700" letter-spacing="1">SteamGuard</text>
   <rect x="76" y="174" width="92" height="5" rx="2.5" fill="url(#accent)"/>
   <text x="72" y="226" fill="#dce8f3" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="27" font-weight="500">Steam 手机令牌 · 库存管理 · 社区市场</text>
