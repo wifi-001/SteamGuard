@@ -26,7 +26,7 @@ SteamGuard 是一款使用 **Kotlin + Jetpack Compose** 编写的 Android 应用
 
 | 在售管理 | 物品行情 |
 |:---:|:---:|
-| <img src="docs/images/market.jpg" alt="在售页面实机截图" width="320"> | <img src="docs/images/sell-item-detail.jpg" alt="上架物品与行情实机截图" width="320"> |
+| <img src="docs/images/market.jpg" alt="在售页面实机截图" width="320"> | <img src="docs/images/sell-item.jpg" alt="物品行情实机截图" width="320"> |
 
 | 库存批量选择 | 确认列表 |
 |:---:|:---:|
@@ -44,9 +44,9 @@ SteamGuard 是一款使用 **Kotlin + Jetpack Compose** 编写的 Android 应用
 |:---:|:---:|
 | <img src="docs/images/login-request.jpg" alt="待批准登录请求实机截图" width="320"> | <img src="docs/images/redeem-dialog.jpg" alt="账号页兑换密钥弹窗实机截图" width="320"> |
 
-| 上架物品 |
+| 物品上架与行情 |
 |:---:|
-| <img src="docs/images/sell-item-detail.jpg" alt="上架物品页面实机截图" width="320"> |
+| <img src="docs/images/sell-item-detail.jpg" alt="物品上架与行情实机截图" width="320"> |
 
 ## 功能
 
