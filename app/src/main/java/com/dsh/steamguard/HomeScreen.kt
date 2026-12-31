@@ -25,6 +25,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material3.Button
@@ -64,7 +66,8 @@ fun HomeScreen(
     onScanQr: () -> Unit = {},
     onOpenDevices: () -> Unit = {},
     onAddGuard: () -> Unit = {},
-    onMigrateGuard: () -> Unit = {}
+    onMigrateGuard: () -> Unit = {},
+    onOpenAbout: (() -> Unit)? = null
 ) {
     val account = store.currentAccount
     LaunchedEffect(account?.key, account?.hasGuard, store.dataVersion) {
@@ -81,7 +84,8 @@ fun HomeScreen(
             store = store,
             onImportFile = onImportFile,
             onPaste = onPaste,
-            onAddLogin = onAddLogin
+            onAddLogin = onAddLogin,
+            onOpenAbout = onOpenAbout
         )
         return
     }
@@ -141,6 +145,10 @@ fun HomeScreen(
                 onOpenDevices = onOpenDevices,
                 onLogin = onLogin
             )
+        }
+        if (onOpenAbout != null) {
+            Spacer(Modifier.height(16.dp))
+            AboutEntry(onClick = onOpenAbout)
         }
         Spacer(Modifier.height(28.dp))
     }
@@ -351,7 +359,8 @@ fun EmptyHome(
     onImportFile: () -> Unit,
     onPaste: () -> Unit,
     onAddLogin: ((Boolean) -> Unit)? = null,
-    store: GuardStore? = null
+    store: GuardStore? = null,
+    onOpenAbout: (() -> Unit)? = null
 ) {
     if (store != null && onAddLogin != null) {
         val state = rememberAddAccountFlowState()
@@ -378,6 +387,12 @@ fun EmptyHome(
                     )
                 }
                 AddAccountFooter()
+                if (onOpenAbout != null) {
+                    AboutEntry(
+                        onClick = onOpenAbout,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                    )
+                }
             }
         } else {
             Column(
@@ -435,6 +450,55 @@ fun EmptyHome(
             }
             Spacer(Modifier.height(24.dp))
             AccountEntryActions(onImportFile = onImportFile, onPaste = onPaste, onAddLogin = onAddLogin)
+        }
+    }
+}
+
+@Composable
+private fun AboutEntry(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = rememberLightHaptic()
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = SgColors.Surface,
+        border = BorderStroke(1.dp, SgColors.OutlineSoft),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = "关于") {
+                haptic()
+                onClick()
+            }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Info,
+                contentDescription = null,
+                tint = SgColors.Primary,
+                modifier = Modifier.size(22.dp)
+            )
+            Text(
+                "关于",
+                style = MaterialTheme.typography.titleSmall,
+                color = SgColors.TextPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                "版本信息与声明",
+                style = MaterialTheme.typography.labelSmall,
+                color = SgColors.TextSecondary
+            )
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = SgColors.TextSecondary,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }

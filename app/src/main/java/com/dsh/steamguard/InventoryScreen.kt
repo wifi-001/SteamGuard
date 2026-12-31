@@ -2,6 +2,7 @@ package com.dsh.steamguard
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
@@ -44,6 +45,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -80,8 +83,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -121,6 +126,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -484,13 +490,15 @@ fun InventoryTab(
                 favoriteQuotes = favoriteQuotes,
                 onReorderFavorites = { store.reorderMarketFavorites(it) },
                 marketRefreshAt = tabState.lastMarketSearchRefreshAt.value,
-                onToggleMarketMode = {
-                    haptic()
-                    marketMode = !marketMode
-                    selectedIds = emptySet()
-                    splitChunks = emptyMap()
-                    splitTarget = null
-                    keyboardController?.hide()
+                onMarketModeChange = { mode ->
+                    if (mode != marketMode) {
+                        haptic()
+                        marketMode = mode
+                        selectedIds = emptySet()
+                        splitChunks = emptyMap()
+                        splitTarget = null
+                        keyboardController?.hide()
+                    }
                 },
                 onMarketQueryChange = {
                     marketQuery = it
@@ -617,7 +625,7 @@ private fun InventoryContent(
     favoriteQuotes: Map<String, MarketFavoriteQuote>,
     onReorderFavorites: (List<MarketFavorite>) -> Unit,
     marketRefreshAt: Long,
-    onToggleMarketMode: () -> Unit,
+    onMarketModeChange: (Boolean) -> Unit,
     onMarketQueryChange: (String) -> Unit,
     onMarketRetry: () -> Unit,
     onSearchChange: (String) -> Unit,
@@ -638,7 +646,28 @@ private fun InventoryContent(
     onSell: () -> Unit,
     onRetry: () -> Unit
 ) {
-    val haptic = rememberLightHaptic()
+    val pagerState = rememberPagerState(
+        initialPage = if (marketMode) 1 else 0,
+        pageCount = { 2 }
+    )
+    val latestMarketMode by rememberUpdatedState(marketMode)
+    // 以 Pager 的落点作为库存/市场模式和搜索/刷新状态的同步时机。
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }
+            .distinctUntilChanged()
+            .collect { page ->
+                val mode = page == 1
+                if (mode != latestMarketMode) onMarketModeChange(mode)
+            }
+    }
+    // 按钮和分类切换驱动外部状态，外部状态再驱动 Pager 动画。
+    LaunchedEffect(marketMode) {
+        val targetPage = if (marketMode) 1 else 0
+        if (pagerState.settledPage != targetPage) {
+            pagerState.animateScrollToPage(targetPage)
+        }
+    }
+    val pageMode = pagerState.currentPage == 1
     Box(
         Modifier
             .fillMaxSize()
@@ -648,171 +677,235 @@ private fun InventoryContent(
                 }
             }
     ) {
-        if (items.isEmpty() && !marketMode) {
-            EmptyInventory(loading = loading, error = error, onRetry = onRetry)
-        } else {
-            Column(Modifier.fillMaxSize()) {
-                InventorySearchRow(
-                    query = if (marketMode) marketQuery else searchQuery,
-                    onQueryChange = { if (marketMode) onMarketQueryChange(it) else onSearchChange(it) },
-                    onFocus = { if (!marketMode) onSearchFocus() },
-                    filterActive = !marketMode && category != InventoryParser.DEFAULT_CATEGORY,
-                    filterEnabled = !marketMode,
-                    onOpenFilter = onOpenFilter,
-                    marketMode = marketMode,
-                    onToggleMarketMode = onToggleMarketMode
+        Column(Modifier.fillMaxSize()) {
+            InventorySearchRow(
+                query = if (pageMode) marketQuery else searchQuery,
+                onQueryChange = { if (pageMode) onMarketQueryChange(it) else onSearchChange(it) },
+                onFocus = { if (!pageMode) onSearchFocus() },
+                filterActive = !pageMode && category != InventoryParser.DEFAULT_CATEGORY,
+                filterEnabled = !pageMode,
+                onOpenFilter = onOpenFilter,
+                marketMode = pageMode,
+                onToggleMarketMode = { onMarketModeChange(!pageMode) }
+            )
+            Spacer(Modifier.height(2.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(28.dp)
+            ) {
+                RefreshStrip(
+                    timestamp = if (pageMode) marketRefreshAt
+                    else store.lastInventoryRefreshAt
                 )
-                Spacer(Modifier.height(2.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(28.dp)
-                ) {
-                    RefreshStrip(
-                        timestamp = if (marketMode) marketRefreshAt
-                        else store.lastInventoryRefreshAt
+                if (store.sellProgress != null) {
+                    MarketTaskBanner(
+                        store = store,
+                        kind = MarketTaskKind.SELL,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 14.dp)
+                            .wrapContentHeight(unbounded = true)
                     )
-                    if (store.sellProgress != null) {
-                        MarketTaskBanner(
-                            store = store,
-                            kind = MarketTaskKind.SELL,
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .padding(horizontal = 14.dp)
-                                .wrapContentHeight(unbounded = true)
-                        )
+                }
+            }
+            Spacer(Modifier.height(2.dp))
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                userScrollEnabled = splitTarget == null,
+                beyondViewportPageCount = 1
+            ) { page ->
+                if (page == 1) {
+                    MarketSearchSection(
+                        query = marketQuery,
+                        results = marketResults,
+                        favorites = favorites,
+                        favoriteQuotes = favoriteQuotes,
+                        loading = marketLoading,
+                        error = marketError,
+                        onRetry = onMarketRetry,
+                        onOpen = { onOpenQuery(it.toInventoryItem()) },
+                        onOpenFavorite = { onOpenQuery(it.toInventoryItem()) },
+                        onRemoveFavorite = { store.removeMarketFavorite(it) },
+                        onReorderFavorites = onReorderFavorites,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    InventoryGridPage(
+                        store = store,
+                        items = items,
+                        stacks = stacks,
+                        entrance = entrance,
+                        searchQuery = searchQuery,
+                        error = error,
+                        loading = loading,
+                        selectedIds = selectedIds,
+                        splitTarget = splitTarget,
+                        onOpenSplit = onOpenSplit,
+                        onConfirmSplit = onConfirmSplit,
+                        onCloseSplit = onCloseSplit,
+                        busy = busy,
+                        sellingAssetId = sellingAssetId,
+                        onToggleGroup = onToggleGroup,
+                        onOpenQuery = onOpenQuery,
+                        onClearSelection = onClearSelection,
+                        onSell = onSell,
+                        onRetry = onRetry
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InventoryGridPage(
+    store: GuardStore,
+    items: List<InventoryItem>,
+    stacks: List<InventoryStack>,
+    entrance: SplitEntrance?,
+    searchQuery: String,
+    error: String?,
+    loading: Boolean,
+    selectedIds: Set<String>,
+    splitTarget: InventoryStack?,
+    onOpenSplit: (InventoryStack) -> Unit,
+    onConfirmSplit: (Int) -> Unit,
+    onCloseSplit: () -> Unit,
+    busy: Boolean,
+    sellingAssetId: String?,
+    onToggleGroup: (List<InventoryItem>) -> Unit,
+    onOpenQuery: (InventoryItem) -> Unit,
+    onClearSelection: () -> Unit,
+    onSell: () -> Unit,
+    onRetry: () -> Unit
+) {
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            if (error != null) {
+                Box(Modifier.padding(horizontal = 16.dp)) {
+                    InlineError(message = error, onRetry = onRetry)
+                }
+            }
+            when {
+                stacks.isEmpty() && items.isEmpty() -> {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    ) {
+                        EmptyInventory(loading = loading, error = error, onRetry = onRetry)
                     }
                 }
-                Spacer(Modifier.height(2.dp))
-                if (error != null && !marketMode) {
-                    Box(Modifier.padding(horizontal = 16.dp)) {
-                        InlineError(message = error, onRetry = onRetry)
+                stacks.isEmpty() -> {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Image(
+                                painter = painterResource(R.drawable.empty_market),
+                                contentDescription = null,
+                                modifier = Modifier.width(150.dp)
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                if (searchQuery.trim().isNotEmpty()) "没有找到匹配的物品" else "该分类暂无物品",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = SgColors.TextSecondary
+                            )
+                        }
                     }
                 }
-                when {
-                    marketMode -> {
-                        MarketSearchSection(
-                            query = marketQuery,
-                            results = marketResults,
-                            favorites = favorites,
-                            favoriteQuotes = favoriteQuotes,
-                            loading = marketLoading,
-                            error = marketError,
-                            onRetry = onMarketRetry,
-                            onOpen = { onOpenQuery(it.toInventoryItem()) },
-                            onOpenFavorite = { onOpenQuery(it.toInventoryItem()) },
-                            onRemoveFavorite = { store.removeMarketFavorite(it) },
-                            onReorderFavorites = onReorderFavorites,
-                            modifier = Modifier.weight(1f)
-                        )
+                else -> {
+                    val tabState = store.inventoryTabState
+                    val gridState = remember(tabState) {
+                        val anchor = tabState.gridAnchor
+                        val index = if (anchor == null) -1 else stacks.indexOfFirst { it.key == anchor }
+                        LazyGridState(if (index >= 0) index else tabState.gridIndex, tabState.gridOffset)
                     }
-                    stacks.isEmpty() -> {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Image(
-                                    painter = painterResource(R.drawable.empty_market),
-                                    contentDescription = null,
-                                    modifier = Modifier.width(150.dp)
-                                )
-                                Spacer(Modifier.height(10.dp))
-                                Text(
-                                    if (searchQuery.trim().isNotEmpty()) "没有找到匹配的物品" else "该分类暂无物品",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = SgColors.TextSecondary
-                                )
-                            }
+                    DisposableEffect(gridState) {
+                        onDispose {
+                            tabState.gridIndex = gridState.firstVisibleItemIndex
+                            tabState.gridOffset = gridState.firstVisibleItemScrollOffset
+                            tabState.gridAnchor = gridState.layoutInfo.visibleItemsInfo
+                                .firstOrNull { it.index == tabState.gridIndex }?.key as? String
                         }
                     }
-                    else -> {
-                        val tabState = store.inventoryTabState
-                        val gridState = remember(tabState) {
-                            val anchor = tabState.gridAnchor
-                            val index = if (anchor == null) -1 else stacks.indexOfFirst { it.key == anchor }
-                            LazyGridState(if (index >= 0) index else tabState.gridIndex, tabState.gridOffset)
-                        }
-                        DisposableEffect(gridState) {
-                            onDispose {
-                                tabState.gridIndex = gridState.firstVisibleItemIndex
-                                tabState.gridOffset = gridState.firstVisibleItemScrollOffset
-                                tabState.gridAnchor = gridState.layoutInfo.visibleItemsInfo
-                                    .firstOrNull { it.index == tabState.gridIndex }?.key as? String
-                            }
-                        }
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(2),
-                            state = gridState,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
-                            contentPadding = PaddingValues(
-                                start = 8.dp,
-                                end = 8.dp,
-                                top = 4.dp,
-                                bottom = 80.dp
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(
-                                count = stacks.size,
-                                key = { index -> stacks[index].key }
-                            ) { index ->
-                                val stack = stacks[index]
-                                val item = stack.items.first()
-                                val activeSplit = splitTarget === stack
-                                val available = stack.available
-                                InventoryItemCard(
-                                    store = store,
-                                    item = item,
-                                    selected = available.isNotEmpty() &&
-                                        available.all { it.selectionKey in selectedIds },
-                                    enabled = !busy && available.isNotEmpty(),
-                                    processing = sellingAssetId != null &&
-                                        stack.items.any { it.selectionKey == sellingAssetId },
-                                    availableCount = available.size,
-                                    pendingCount = stack.pendingCount,
-                                    entrance = entrance?.takeIf { it.key == stack.key },
-                                    splitActive = activeSplit,
-                                    onToggle = { onToggleGroup(available) },
-                                    onLongClick = { onOpenQuery(item) },
-                                    onSplit = if (!busy && available.size > 1) {
-                                        {
-                                            if (activeSplit) {
-                                                onCloseSplit()
-                                            } else {
-                                                onOpenSplit(stack)
-                                            }
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        state = gridState,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(
+                            start = 8.dp,
+                            end = 8.dp,
+                            top = 4.dp,
+                            bottom = 80.dp
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(
+                            count = stacks.size,
+                            key = { index -> stacks[index].key }
+                        ) { index ->
+                            val stack = stacks[index]
+                            val item = stack.items.first()
+                            val activeSplit = splitTarget === stack
+                            val available = stack.available
+                            InventoryItemCard(
+                                store = store,
+                                item = item,
+                                selected = available.isNotEmpty() &&
+                                    available.all { it.selectionKey in selectedIds },
+                                enabled = !busy && available.isNotEmpty(),
+                                processing = sellingAssetId != null &&
+                                    stack.items.any { it.selectionKey == sellingAssetId },
+                                availableCount = available.size,
+                                pendingCount = stack.pendingCount,
+                                entrance = entrance?.takeIf { it.key == stack.key },
+                                splitActive = activeSplit,
+                                onToggle = { onToggleGroup(available) },
+                                onLongClick = { onOpenQuery(item) },
+                                onSplit = if (!busy && available.size > 1) {
+                                    {
+                                        if (activeSplit) {
+                                            onCloseSplit()
+                                        } else {
+                                            onOpenSplit(stack)
                                         }
-                                    } else {
-                                        null
-                                    },
-                                    onSplitConfirm = onConfirmSplit
-                                )
-                            }
+                                    }
+                                } else {
+                                    null
+                                },
+                                onSplitConfirm = onConfirmSplit
+                            )
                         }
                     }
                 }
             }
-            if (!marketMode && selectedIds.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                ) {
-                    InventoryActionBar(
-                        busy = busy,
-                        count = selectedIds.size,
-                        onClearSelection = onClearSelection,
-                        onSell = onSell
-                    )
-                }
+        }
+        if (selectedIds.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                InventoryActionBar(
+                    busy = busy,
+                    count = selectedIds.size,
+                    onClearSelection = onClearSelection,
+                    onSell = onSell
+                )
             }
         }
     }
@@ -1100,7 +1193,11 @@ private fun MarketItemCard(
             ) {
                 ConfirmationIcon(url = iconUrl, type = 3, size = 64.dp)
                 Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(end = if (onRemove != null) 26.dp else 0.dp)
+                ) {
                     Text(
                         name,
                         style = MaterialTheme.typography.titleSmall,

@@ -902,7 +902,8 @@ object SteamApi {
 
     suspend fun searchMarket(
         query: String,
-        account: Account? = null
+        account: Account? = null,
+        count: Int = 50
     ): List<MarketSearchResult> = withContext(Dispatchers.IO) {
         val keyword = query.trim()
         if (keyword.isBlank()) return@withContext emptyList()
@@ -912,7 +913,7 @@ object SteamApi {
                 .put("query", keyword)
                 .put("strQuery", keyword)
                 .put("start", 0)
-                .put("count", 50)
+                .put("count", count.coerceIn(1, 100))
                 .put("sort", 0)
                 .put("direction", 2)
                 .put("bSearchDescriptions", false)
@@ -928,6 +929,35 @@ object SteamApi {
         if (code == 429) throw SteamApiException(84, "请求过于频繁，请稍后再试。")
         if (code != 200) throw SteamApiException(2, "搜索市场失败（HTTP $code）")
         MarketParser.parseSearchResults(body, keyword)
+    }
+
+    /**
+     * CS2 市场把同一皮肤的磨损/StatTrak/纪念品合并为一个 group；
+     * 变体列表在物品页 HTML 前部的 buckets JSON 中。
+     */
+    suspend fun fetchMarketBuckets(
+        appId: Int,
+        marketHashName: String,
+        fallback: InventoryItem,
+        account: Account? = null
+    ): List<MarketSearchResult> = withContext(Dispatchers.IO) {
+        if (appId <= 0 || marketHashName.isBlank()) return@withContext emptyList()
+        val encoded = URLEncoder.encode(marketHashName, "UTF-8").replace("+", "%20")
+        val url = "$COMMUNITY/market/listings/$appId/$encoded?l=schinese"
+        val headers = linkedMapOf(
+            "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language" to "zh-CN,zh;q=0.9",
+            "Referer" to "$COMMUNITY/market/"
+        )
+        val finalHeaders = if (account != null) marketHeaders(account, headers) else headers
+        val response = try {
+            SteamHttp.prefix(url, 512 * 1024, finalHeaders)
+        } catch (e: IOException) {
+            throw IOException("无法连接 Steam", e)
+        }
+        if (response.code == 429) throw SteamApiException(84, "请求过于频繁，请稍后再试。")
+        if (response.code != 200) return@withContext emptyList()
+        MarketParser.parseMarketBuckets(String(response.body, Charsets.UTF_8), fallback)
     }
 
     private fun marketDataHeaders(

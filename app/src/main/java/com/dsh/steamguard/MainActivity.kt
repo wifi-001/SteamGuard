@@ -117,6 +117,7 @@ fun App(store: GuardStore) {
     val scope = rememberCoroutineScope()
     var showAccounts by rememberSaveable { mutableStateOf(false) }
     var showAddAccount by rememberSaveable { mutableStateOf(false) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
     var showPaste by rememberSaveable { mutableStateOf(false) }
     var showLogin by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -323,7 +324,8 @@ fun App(store: GuardStore) {
                         onOpenDevices = { devicePageKey = store.currentAccount?.key }
                         ,
                         onAddGuard = { guardEnroll = GuardEnrollMode.ADD },
-                        onMigrateGuard = { guardEnroll = GuardEnrollMode.MIGRATE }
+                        onMigrateGuard = { guardEnroll = GuardEnrollMode.MIGRATE },
+                        onOpenAbout = { showAbout = true }
                     )
                 }
             }
@@ -379,6 +381,9 @@ fun App(store: GuardStore) {
                 onDismiss = { showAddAccount = false },
                 onImportFile = { picker.launch(arrayOf("*/*")) }
             )
+        }
+        if (showAbout) {
+            AboutPage(onDismiss = { showAbout = false })
         }
     }
 

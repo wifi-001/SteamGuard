@@ -124,7 +124,8 @@ object SteamHttp {
         method: String = "GET",
         form: String? = null,
         headers: Map<String, String> = emptyMap(),
-        json: String? = null
+        json: String? = null,
+        maxBytes: Int? = null
     ): RawResponse {
         val singleSubmit = method.equals("POST", true) &&
             url.toHttpUrlOrNull()?.encodedPath?.trimEnd('/') in setOf(
@@ -195,7 +196,25 @@ object SteamHttp {
                     redirectLocation = location
                     redirectCode = code
                 } else {
-                    val bytes = response.body?.bytes() ?: ByteArray(0)
+                    val bytes = if (maxBytes != null) {
+                        val source = response.body?.source()
+                        if (source == null) {
+                            ByteArray(0)
+                        } else {
+                            val out = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(16 * 1024)
+                            var remaining = maxBytes
+                            while (remaining > 0) {
+                                val read = source.read(buffer, 0, minOf(buffer.size, remaining))
+                                if (read == -1) break
+                                out.write(buffer, 0, read)
+                                remaining -= read
+                            }
+                            out.toByteArray()
+                        }
+                    } else {
+                        response.body?.bytes() ?: ByteArray(0)
+                    }
                     return RawResponse(
                         code = code,
                         body = bytes,
@@ -229,6 +248,13 @@ object SteamHttp {
         val response = raw(url, method, form, headers)
         return response.code to String(response.body, Charsets.UTF_8)
     }
+
+    /** 只读取响应前缀，用于 Steam 市场物品页这种数 MB 的 HTML（变体 buckets 在页面前部）。 */
+    fun prefix(
+        url: String,
+        maxBytes: Int,
+        headers: Map<String, String> = emptyMap()
+    ): RawResponse = raw(url, headers = headers, maxBytes = maxBytes)
 
     fun getBytes(url: String, headers: Map<String, String> = emptyMap()): ByteArray? {
         return try {

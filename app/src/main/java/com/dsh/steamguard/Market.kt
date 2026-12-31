@@ -56,7 +56,9 @@ data class MarketSearchResult(
     val iconUrl: String,
     val priceText: String,
     val sellListings: Int,
-    val type: String
+    val type: String,
+    val groupLabel: String = "",
+    val bucketGroupId: String = ""
 ) : java.io.Serializable {
     fun toInventoryItem(): InventoryItem = InventoryItem(
         assetId = "search:$appId:$marketHashName",
@@ -556,6 +558,249 @@ object MarketParser {
         return rankMarketSearchResults(parseSearchResultsRaw(body), query)
     }
 
+    /**
+     * 解析 Steam CS2 物品页内嵌的 buckets（磨损 + 普通/StatTrak/纪念品）。
+     * 页面里是 JS 字符串，引号被转义，所以先还原再截取 JSON 数组。
+     */
+    fun parseMarketBuckets(html: String, fallback: InventoryItem): List<MarketSearchResult> {
+        val normalized = html.replace("\\\"", "\"")
+        val keyIndex = normalized.indexOf("\"buckets\":")
+        if (keyIndex < 0) return emptyList()
+        val start = normalized.indexOf('[', keyIndex)
+        if (start < 0) return emptyList()
+        var depth = 0
+        var inString = false
+        var escaped = false
+        var end = -1
+        for (i in start until normalized.length) {
+            val c = normalized[i]
+            if (inString) {
+                if (escaped) escaped = false
+                else if (c == '\\') escaped = true
+                else if (c == '"') inString = false
+            } else {
+                when (c) {
+                    '"' -> inString = true
+                    '[' -> depth++
+                    ']' -> {
+                        depth--
+                        if (depth == 0) {
+                            end = i
+                            break
+                        }
+                    }
+                }
+            }
+        }
+        if (end < 0) return emptyList()
+        val array = runCatching {
+            JSONArray(normalized.substring(start, end + 1))
+        }.getOrNull() ?: return emptyList()
+        data class Bucket(
+            val item: MarketSearchResult,
+            val qualityRank: Int,
+            val exteriorRank: Int
+        )
+        val buckets = mutableListOf<Bucket>()
+        for (i in 0 until array.length()) {
+            val o = array.optJSONObject(i) ?: continue
+            val hash = o.optString("bucket_id", "").trim()
+            if (hash.isBlank()) continue
+            val label = o.optString("localized_name_inside_group", "").ifBlank {
+                o.optString("localized_name", "")
+            }
+            val name = o.optString("localized_name", "").ifBlank {
+                label.ifBlank { hash }
+            }
+            var qualityRank = 3
+            var exteriorRank = 5
+            val filters = o.optJSONArray("filters")
+            if (filters != null) {
+                for (j in 0 until filters.length()) {
+                    val pair = filters.optJSONArray(j) ?: continue
+                    val kind = pair.optString(0, "").lowercase(Locale.ROOT)
+                    val value = pair.optString(1, "").lowercase(Locale.ROOT)
+                    if (kind == "quality") {
+                        qualityRank = when (value) {
+                            "normal" -> 0
+                            "strange" -> 1
+                            "tournament" -> 2
+                            else -> 3
+                        }
+                    } else if (kind == "exterior") {
+                        exteriorRank = when (value) {
+                            "wearcategory0" -> 0
+                            "wearcategory1" -> 1
+                            "wearcategory2" -> 2
+                            "wearcategory3" -> 3
+                            "wearcategory4" -> 4
+                            else -> 5
+                        }
+                    }
+                }
+            }
+            buckets += Bucket(
+                item = MarketSearchResult(
+                    appId = fallback.appId,
+                    name = name,
+                    marketHashName = hash,
+                    iconUrl = fallback.iconUrl,
+                    priceText = o.optString("strPrice", ""),
+                    sellListings = 0,
+                    type = fallback.type,
+                    groupLabel = label
+                ),
+                qualityRank = qualityRank,
+                exteriorRank = exteriorRank
+            )
+        }
+        return buckets
+            .sortedWith(compareBy({ it.qualityRank }, { it.exteriorRank }, { it.item.name }))
+            .map { it.item }
+    }
+
+    private val cs2WearSuffix = Regex(
+        """\s*\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private val qualityPrefixes = listOf(
+        "Professional Killstreak",
+        "Specialized Killstreak",
+        "Strange",
+        "Unusual",
+        "Genuine",
+        "Vintage",
+        "Haunted",
+        "Collector's",
+        "Community",
+        "Self-Made",
+        "Valve",
+        "Festive",
+        "Festivized",
+        "Killstreak",
+        "Decorated",
+        "Australium",
+        "Botkiller",
+        "Inscribed",
+        "Autographed",
+        "Exalted",
+        "Heroic",
+        "Corrupted",
+        "Cursed",
+        "Frozen",
+        "Auspicious",
+        "Elder",
+        "Legacy",
+        "Infused",
+        "Ascendant",
+        "Favored",
+        "Gifted",
+        "Radiant"
+    ).sortedByDescending { it.length }
+
+    /** 去掉品质/磨损后得到可比较的基础物品名。 */
+    fun variantBaseName(appId: Int, marketHashName: String): String {
+        var value = marketHashName.trim()
+        if (value.isBlank()) return ""
+        if (appId == 730) {
+            value = value.replace(cs2WearSuffix, "").trim()
+            for (prefix in listOf("StatTrak™", "StatTrak", "Souvenir")) {
+                if (value.startsWith("$prefix ", ignoreCase = true)) {
+                    value = value.substring(prefix.length + 1).trim()
+                }
+            }
+            return value
+        }
+        var changed = true
+        var guard = 0
+        while (changed && guard++ < 6) {
+            changed = false
+            for (prefix in qualityPrefixes) {
+                if (value.startsWith("$prefix ", ignoreCase = true)) {
+                    value = value.substring(prefix.length + 1).trim()
+                    changed = true
+                    break
+                }
+            }
+        }
+        return value
+    }
+
+    fun variantQualityLabel(appId: Int, marketHashName: String): String {
+        if (appId == 730) return ""
+        var value = marketHashName.trim()
+        val labels = mutableListOf<String>()
+        var changed = true
+        var guard = 0
+        while (changed && guard++ < 6) {
+            changed = false
+            for (prefix in qualityPrefixes) {
+                if (value.startsWith("$prefix ", ignoreCase = true)) {
+                    labels += prefix
+                    value = value.substring(prefix.length + 1).trim()
+                    changed = true
+                    break
+                }
+            }
+        }
+        return labels.joinToString(" ")
+    }
+
+    /** CS2 款式名称：普通 / StatTrak™ / 纪念品；其它游戏使用搜索结果里的品质前缀。 */
+    fun variantEditionLabel(appId: Int, marketHashName: String, qualityLabel: String = ""): String {
+        if (appId != 730) return qualityLabel.ifBlank { "普通" }
+        val value = marketHashName.trim()
+        return when {
+            value.startsWith("StatTrak™ ", ignoreCase = true) ||
+                value.startsWith("StatTrak ", ignoreCase = true) -> "StatTrak™"
+            value.startsWith("Souvenir ", ignoreCase = true) -> "纪念品"
+            else -> "普通"
+        }
+    }
+
+    /** CS2 磨损中文名；非 CS2 或没有磨损后缀时返回 null。 */
+    fun variantWearLabel(appId: Int, marketHashName: String): String? {
+        if (appId != 730) return null
+        val match = cs2WearSuffix.find(marketHashName.trim()) ?: return null
+        return when (match.groupValues[1].lowercase(Locale.ROOT)) {
+            "factory new" -> "崭新出厂"
+            "minimal wear" -> "略有磨损"
+            "field-tested" -> "久经沙场"
+            "well-worn" -> "破损不堪"
+            "battle-scarred" -> "战痕累累"
+            else -> null
+        }
+    }
+
+    /** Dota2/TF2 等没有 bucket 组的数据：从搜索结果里筛出同基础名的品质变体。 */
+    fun buildSearchVariants(
+        results: List<MarketSearchResult>,
+        reference: InventoryItem
+    ): List<MarketSearchResult> {
+        val base = variantBaseName(reference.appId, reference.marketHashName)
+        if (base.isBlank()) return emptyList()
+        val matches = results
+            .filter { it.appId == reference.appId && it.marketHashName.isNotBlank() }
+            .filter {
+                variantBaseName(it.appId, it.marketHashName).equals(base, ignoreCase = true)
+            }
+            .distinctBy { it.marketHashName }
+        if (matches.size <= 1) return emptyList()
+        return matches
+            .map {
+                val label = variantQualityLabel(it.appId, it.marketHashName).ifBlank { "普通" }
+                it.copy(groupLabel = label)
+            }
+            .sortedWith(
+                compareBy(
+                    { if (it.groupLabel == "普通") 0 else 1 },
+                    { it.groupLabel },
+                    { it.name }
+                )
+            )
+    }
+
     private fun parseSearchResultsRaw(body: String): List<MarketSearchResult> {
         val root = runCatching { JSONObject(body) }.getOrNull() ?: return emptyList()
         val data = root.optJSONObject("data") ?: root
@@ -596,7 +841,8 @@ object MarketParser {
                 } else {
                     item.optInt("sell_listings", 0)
                 },
-                type = asset.optString("type", "")
+                type = asset.optString("type", ""),
+                bucketGroupId = asset.optString("market_bucket_group_id", "")
             )
         }.filterNotNull()
     }

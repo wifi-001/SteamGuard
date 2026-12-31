@@ -12,8 +12,8 @@ android {
         applicationId = "com.dsh.steamguard"
         minSdk = 26
         targetSdk = 35
-        versionCode = 98
-        versionName = "2.6.42"
+        versionCode = 109
+        versionName = "2.6.53"
     }
 
     buildTypes {

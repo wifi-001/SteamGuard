@@ -3,6 +3,7 @@ package com.dsh.steamguard
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -12,9 +13,12 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -31,19 +36,25 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -74,12 +85,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -94,6 +109,44 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val OrderQuantityColor = Color(0xFFD9E4EE)
+
+private fun marginDiscountColor(ratio: Float): Color {
+    val value = ratio.coerceAtLeast(0f)
+    if (value <= 0.70f) {
+        val progress = (value / 0.70f).coerceIn(0f, 1f)
+        val saturation = 0.72f + 0.10f * progress
+        val brightness = 1f - 0.05f * progress
+        return Color.hsv(145f, saturation, brightness)
+    }
+    if (value <= 0.80f) {
+        val progress = ((value - 0.70f) / 0.10f).coerceIn(0f, 1f)
+        val hue = 145f - 85f * progress
+        val saturation = 0.82f - 0.04f * progress
+        val brightness = 0.95f + 0.05f * progress
+        return Color.hsv(hue, saturation, brightness)
+    }
+    if (value <= 0.90f) {
+        val progress = ((value - 0.80f) / 0.10f).coerceIn(0f, 1f)
+        val hue = 60f * (1f - progress)
+        val saturation = 0.78f + 0.07f * progress
+        val brightness = 1f - 0.03f * progress
+        return Color.hsv(hue, saturation, brightness)
+    }
+    if (value <= 1f) {
+        val progress = ((value - 0.90f) / 0.10f).coerceIn(0f, 1f)
+        return Color.hsv(
+            hue = 0f,
+            saturation = 0.85f + 0.03f * progress,
+            value = 0.97f - 0.05f * progress
+        )
+    }
+    val progress = ((value - 1f) / 2.5f).coerceIn(0f, 1f)
+    return Color.hsv(
+        hue = 0f,
+        saturation = 0.88f + 0.02f * progress,
+        value = 0.92f - 0.10f * progress
+    )
+}
 private val SellCardIconSize = 88.dp
 private val SellCardIconZoom = 1.08f
 
@@ -120,8 +173,92 @@ fun SellInventoryPage(
     initialBuyerCents: Long? = null
 ) {
     val account = store.currentAccount
-    key(account?.key, currencyId, items, queryOnly, initialBuyerCents) {
-        SellInventoryContent(store, items, currencyId, onDismiss, queryOnly, initialBuyerCents, account)
+    val original = items.firstOrNull()
+    var selectedVariant by remember(queryOnly, original?.appId, original?.marketHashName) {
+        mutableStateOf<MarketSearchResult?>(null)
+    }
+    var variants by remember(queryOnly, original?.appId, original?.marketHashName) {
+        mutableStateOf<List<MarketSearchResult>>(emptyList())
+    }
+    LaunchedEffect(queryOnly, original?.appId, original?.marketHashName, account?.key) {
+        if (!queryOnly || original == null) {
+            variants = emptyList()
+            return@LaunchedEffect
+        }
+        variants = runCatching { store.fetchMarketVariants(original) }.getOrDefault(emptyList())
+    }
+    val activeItem = selectedVariant?.toInventoryItem() ?: original
+    val activeItems = if (queryOnly && activeItem != null) listOf(activeItem) else items
+    var calculatorVisible by remember { mutableStateOf(false) }
+    var calculatorPriceText by remember { mutableStateOf("") }
+    var calculatorFee by remember { mutableStateOf<MarketFeeStructure?>(null) }
+    var calculatorOffset by remember { mutableStateOf<Offset?>(null) }
+    var calculatorSize by remember { mutableStateOf(IntSize.Zero) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val maxWidthPx = with(density) { maxWidth.toPx() }
+        val maxHeightPx = with(density) { maxHeight.toPx() }
+        val panelWidthPx = with(density) { 220.dp.toPx() }
+        val marginPx = with(density) { 12.dp.toPx() }
+        val defaultOffset = Offset(
+            (maxWidthPx - panelWidthPx - marginPx).coerceAtLeast(0f),
+            with(density) { 96.dp.toPx() }.coerceAtMost(
+                (maxHeightPx - calculatorSize.height - marginPx).coerceAtLeast(0f)
+            )
+        )
+        val currentOffset = calculatorOffset ?: defaultOffset
+        LaunchedEffect(calculatorVisible, maxWidthPx, maxHeightPx, calculatorSize) {
+            if (calculatorVisible && calculatorOffset != null) {
+                val width = calculatorSize.width.takeIf { it > 0 } ?: panelWidthPx.toInt()
+                val height = calculatorSize.height
+                val current = calculatorOffset ?: return@LaunchedEffect
+                calculatorOffset = Offset(
+                    current.x.coerceIn(0f, (maxWidthPx - width).coerceAtLeast(0f)),
+                    current.y.coerceIn(0f, (maxHeightPx - height).coerceAtLeast(0f))
+                )
+            }
+        }
+        key(account?.key, currencyId, activeItems, queryOnly, initialBuyerCents) {
+            SellInventoryContent(
+                store = store,
+                items = activeItems,
+                currencyId = currencyId,
+                onDismiss = onDismiss,
+                queryOnly = queryOnly,
+                initialBuyerCents = initialBuyerCents,
+                account = account,
+                variants = variants,
+                onSelectVariant = { selectedVariant = it },
+                onOpenCalculator = { calculatorVisible = !calculatorVisible },
+                onCalculatorStateChange = { price, fee ->
+                    calculatorPriceText = price
+                    calculatorFee = fee
+                },
+                calculatorVisible = calculatorVisible,
+                onCloseCalculator = { calculatorVisible = false }
+            )
+        }
+        if (calculatorVisible) {
+            FloatingMarginCalculator(
+                pagePriceText = calculatorPriceText,
+                fee = calculatorFee,
+                currencyId = currencyId,
+                onClose = { calculatorVisible = false },
+                onDrag = { dx, dy ->
+                    val width = calculatorSize.width.takeIf { it > 0 } ?: panelWidthPx.toInt()
+                    val height = calculatorSize.height
+                    val base = calculatorOffset ?: defaultOffset
+                    calculatorOffset = Offset(
+                        (base.x + dx).coerceIn(0f, (maxWidthPx - width).coerceAtLeast(0f)),
+                        (base.y + dy).coerceIn(0f, (maxHeightPx - height).coerceAtLeast(0f))
+                    )
+                },
+                onSizeChanged = { calculatorSize = it },
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset { IntOffset(currentOffset.x.roundToInt(), currentOffset.y.roundToInt()) }
+            )
+        }
     }
 }
 
@@ -133,7 +270,13 @@ private fun SellInventoryContent(
     onDismiss: () -> Unit,
     queryOnly: Boolean,
     initialBuyerCents: Long?,
-    account: Account?
+    account: Account?,
+    variants: List<MarketSearchResult> = emptyList(),
+    onSelectVariant: (MarketSearchResult) -> Unit = {},
+    onOpenCalculator: () -> Unit = {},
+    onCalculatorStateChange: (String, MarketFeeStructure?) -> Unit = { _, _ -> },
+    calculatorVisible: Boolean = false,
+    onCloseCalculator: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
@@ -144,7 +287,9 @@ private fun SellInventoryContent(
         closed = true
         onDismiss()
     }
-    BackHandler { closePage() }
+    BackHandler {
+        if (calculatorVisible) onCloseCalculator() else closePage()
+    }
     val haptic = rememberLightHaptic()
     val identityKeys = items.map { it.selectionKey }.toSet()
     val groups = remember(identityKeys) {
@@ -174,6 +319,7 @@ private fun SellInventoryContent(
         )
     }
     val interactionSource = remember { MutableInteractionSource() }
+    var calculatorGroupKey by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(identityKeys, currencyId, account?.key) {
         val appIds = groups.mapNotNull { it.items.firstOrNull()?.appId }.distinct()
@@ -218,6 +364,12 @@ private fun SellInventoryContent(
         val buyerCents = parsed[group.key]
         val fee = feeFor(group.items.firstOrNull()?.appId ?: 0)
         group.key to buyerCents?.let { MarketFees.quoteFromBuyerNearest(it, fee) }
+    }
+    val calculatorGroup = groups.firstOrNull { it.key == calculatorGroupKey } ?: groups.firstOrNull()
+    val calculatorPrice = calculatorGroup?.let { prices[it.key].orEmpty() }.orEmpty()
+    val calculatorFee = calculatorGroup?.let { feeFor(it.items.firstOrNull()?.appId ?: 0) }
+    LaunchedEffect(calculatorPrice, calculatorFee) {
+        onCalculatorStateChange(calculatorPrice, calculatorFee)
     }
     val allValid = groups.isNotEmpty() && groups.all { parsed[it.key] != null && quotes[it.key] != null }
     val totalSellerCents = groups.sumOf { group ->
@@ -346,6 +498,7 @@ private fun SellInventoryContent(
                         group = group,
                         price = prices[group.key].orEmpty(),
                         onPriceChange = { raw ->
+                            calculatorGroupKey = group.key
                             val filtered = raw.filter { it.isDigit() || it == '.' }.take(10)
                             if (review == null && filtered.count { it == '.' } <= 1) {
                                 prices = prices + (group.key to filtered)
@@ -355,6 +508,7 @@ private fun SellInventoryContent(
                         editable = review == null,
                         onPricePicked = { cents ->
                             if (review == null) {
+                                calculatorGroupKey = group.key
                                 focusManager.clearFocus()
                                 prices = prices + (group.key to MarketParser.formatInputAmount(cents, currencyId))
                             }
@@ -365,7 +519,9 @@ private fun SellInventoryContent(
                         parsed = parsed[group.key],
                         initiallyExpanded = groups.size == 1,
                         account = account,
-                        queryOnly = queryOnly
+                        queryOnly = queryOnly,
+                        variants = variants,
+                        onSelectVariant = onSelectVariant
                     )
                 }
             }
@@ -405,6 +561,16 @@ private fun SellInventoryContent(
                             }
                         }
                         if (favoriteItem != null && favoriteItem.marketHashName.isNotBlank()) {
+                            IconButton(onClick = {
+                                haptic()
+                                onOpenCalculator()
+                            }) {
+                                Icon(
+                                    Icons.Rounded.Calculate,
+                                    contentDescription = "挂刀计算器",
+                                    tint = SgColors.TextSecondary
+                                )
+                            }
                             val isFavorite = store.marketFavorites.any {
                                 it.appId == favoriteItem.appId &&
                                     it.marketHashName == favoriteItem.marketHashName
@@ -550,7 +716,9 @@ private fun InventorySellGroupCard(
     parsed: Long?,
     initiallyExpanded: Boolean,
     account: Account?,
-    queryOnly: Boolean = false
+    queryOnly: Boolean = false,
+    variants: List<MarketSearchResult> = emptyList(),
+    onSelectVariant: (MarketSearchResult) -> Unit = {}
 ) {
     val haptic = rememberLightHaptic()
     var expanded by remember(group.key) { mutableStateOf(initiallyExpanded) }
@@ -668,6 +836,7 @@ private fun InventorySellGroupCard(
         }
     }
 
+    Box(Modifier.fillMaxWidth()) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = SgColors.Surface,
@@ -690,7 +859,9 @@ private fun InventorySellGroupCard(
                 Spacer(Modifier.width(4.dp))
                 Column(Modifier.weight(1f)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = if (queryOnly && variants.size > 1) 32.dp else 0.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -927,6 +1098,426 @@ private fun InventorySellGroupCard(
             }
             Spacer(Modifier.height(6.dp))
         }
+    }
+        if (queryOnly && variants.size > 1) {
+            QualitySelector(
+                variants = variants,
+                currentHash = group.marketHashName,
+                onSelect = onSelectVariant,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 8.dp, end = 10.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun QualitySelector(
+    variants: List<MarketSearchResult>,
+    currentHash: String,
+    onSelect: (MarketSearchResult) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = rememberLightHaptic()
+    var menuOpen by remember { mutableStateOf(false) }
+    var selectedEdition by remember { mutableStateOf("") }
+    val appId = variants.firstOrNull()?.appId ?: 0
+    val isCs2 = appId == 730
+    val wearOrder = remember {
+        listOf("崭新出厂", "略有磨损", "久经沙场", "破损不堪", "战痕累累")
+    }
+    val editionOrder = remember {
+        listOf("普通", "StatTrak™", "纪念品")
+    }
+    fun editionOf(variant: MarketSearchResult): String =
+        MarketParser.variantEditionLabel(variant.appId, variant.marketHashName, variant.groupLabel)
+
+    val editions = remember(variants, isCs2) {
+        val present = variants.map { editionOf(it) }.distinct()
+        if (isCs2) editionOrder.filter { it in present } else present
+    }
+    val wearsByEdition = remember(variants) {
+        variants.groupBy { editionOf(it) }.mapValues { (_, list) ->
+            list.mapNotNull { MarketParser.variantWearLabel(it.appId, it.marketHashName) }
+                .distinct()
+                .sortedBy { wearOrder.indexOf(it).let { rank -> if (rank < 0) Int.MAX_VALUE else rank } }
+        }
+    }
+    val currentVariant = variants.firstOrNull { it.marketHashName == currentHash }
+    val currentEdition = currentVariant?.let { editionOf(it) }
+        ?: editions.firstOrNull().orEmpty()
+    val currentWear = currentVariant?.let {
+        MarketParser.variantWearLabel(it.appId, it.marketHashName)
+    }
+
+    Box(modifier = modifier) {
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = SgColors.SurfaceHigh.copy(alpha = 0.96f),
+            border = BorderStroke(1.dp, SgColors.OutlineSoft),
+            shadowElevation = 2.dp,
+            modifier = Modifier
+                .size(28.dp)
+                .clip(RoundedCornerShape(50))
+                .clickable {
+                    haptic()
+                    selectedEdition = currentEdition
+                    menuOpen = true
+                }
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Rounded.FilterList,
+                    contentDescription = "选择品质",
+                    tint = SgColors.TextSecondary,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+        }
+        DropdownMenu(
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false },
+            containerColor = SgColors.SurfaceHigh,
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, SgColors.OutlineSoft),
+            shadowElevation = 8.dp,
+            tonalElevation = 0.dp,
+            modifier = Modifier.width(240.dp)
+        ) {
+            Column(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
+                if (editions.size > 1) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            "品质",
+                            modifier = Modifier.width(28.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SgColors.TextSecondary,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            editions.forEach { edition ->
+                                QualityChip(
+                                    text = edition,
+                                    selected = edition == selectedEdition,
+                                    onClick = {
+                                        haptic()
+                                        if (edition != selectedEdition) {
+                                            val wears = wearsByEdition[edition].orEmpty()
+                                            if (wears.isEmpty()) {
+                                                val next = variants.firstOrNull { editionOf(it) == edition }
+                                                menuOpen = false
+                                                if (next != null && next.marketHashName != currentHash) {
+                                                    onSelect(next)
+                                                }
+                                            } else {
+                                                selectedEdition = edition
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+                val selectedWears = wearsByEdition[selectedEdition].orEmpty()
+                if (selectedWears.isNotEmpty()) {
+                    if (editions.size > 1) Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            "磨损",
+                            modifier = Modifier.width(28.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SgColors.TextSecondary,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            selectedWears.forEach { wear ->
+                                QualityChip(
+                                    text = wear,
+                                    selected = selectedEdition == currentEdition && wear == currentWear,
+                                    onClick = {
+                                        haptic()
+                                        val next = variants.firstOrNull {
+                                            editionOf(it) == selectedEdition &&
+                                                MarketParser.variantWearLabel(it.appId, it.marketHashName) == wear
+                                        }
+                                        menuOpen = false
+                                        if (next != null && next.marketHashName != currentHash) {
+                                            onSelect(next)
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QualityChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(50)
+    Surface(
+        onClick = onClick,
+        shape = shape,
+        color = if (selected) SgColors.Primary.copy(alpha = 0.18f) else SgColors.SurfaceHigher.copy(alpha = 0.78f),
+        border = BorderStroke(
+            1.dp,
+            if (selected) SgColors.Primary.copy(alpha = 0.72f) else SgColors.Outline.copy(alpha = 0.55f)
+        )
+    ) {
+        Text(
+            text,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) SgColors.Primary else SgColors.TextSecondary,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+@Composable
+private fun FloatingMarginCalculator(
+    pagePriceText: String,
+    fee: MarketFeeStructure?,
+    currencyId: Int,
+    onClose: () -> Unit,
+    onDrag: (Float, Float) -> Unit,
+    onSizeChanged: (IntSize) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = rememberLightHaptic()
+    var buyText by remember { mutableStateOf("") }
+    var priceText by remember { mutableStateOf(pagePriceText) }
+    LaunchedEffect(pagePriceText) {
+        priceText = pagePriceText
+    }
+    val priceCents = remember(priceText, currencyId) {
+        MarketParser.parsePriceCents(priceText, currencyId)
+    }
+    val netCents = remember(priceCents, fee) {
+        if (priceCents != null && fee != null) {
+            MarketFees.quoteFromBuyerNearest(priceCents, fee)?.sellerCents
+        } else {
+            null
+        }
+    }
+    val buyValue = buyText.toDoubleOrNull()
+    val netValue = netCents?.let { it / 100.0 }
+    val valid = buyValue != null && netValue != null && buyValue > 0.0 && netValue > 0.0
+    val ratio = if (valid) buyValue / netValue else 0.0
+    val discountTint by animateColorAsState(
+        targetValue = if (valid) marginDiscountColor(ratio.toFloat()) else SgColors.TextSecondary,
+        animationSpec = tween(180),
+        label = "marginDiscountColor"
+    )
+    val dragModifier = Modifier.pointerInput(Unit) {
+        detectDragGestures(
+            onDragStart = { haptic() },
+            onDrag = { change, dragAmount ->
+                change.consume()
+                onDrag(dragAmount.x, dragAmount.y)
+            }
+        )
+    }
+    Surface(
+        color = SgColors.SurfaceHigh.copy(alpha = 0.98f),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, SgColors.OutlineSoft),
+        shadowElevation = 12.dp,
+        modifier = modifier
+            .width(220.dp)
+            .onSizeChanged(onSizeChanged)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {}
+    ) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(14.dp)
+                    .then(dragModifier),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(34.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(SgColors.Outline)
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(26.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(26.dp)
+                        .then(dragModifier),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Rounded.DragIndicator,
+                        contentDescription = null,
+                        tint = SgColors.TextSecondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(3.dp))
+                    Text(
+                        "挂刀计算器",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SgColors.TextPrimary
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(RoundedCornerShape(50))
+                        .clickable {
+                            haptic()
+                            onClose()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = "关闭计算器",
+                        tint = SgColors.TextSecondary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CalculatorNumberField(
+                    label = "购入价",
+                    value = buyText,
+                    placeholder = "0.00",
+                    onValueChange = { buyText = it },
+                    modifier = Modifier.weight(1f)
+                )
+                CalculatorNumberField(
+                    label = "售价",
+                    value = priceText,
+                    placeholder = "0.00",
+                    onValueChange = { priceText = it },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(Modifier.height(7.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    if (valid) String.format(Locale.US, "%.3f", ratio) else "--",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = discountTint,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "到手：" + (netCents?.let { MarketParser.formatMoney(it, currencyId) } ?: "--"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SgColors.TextSecondary,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalculatorNumberField(
+    label: String,
+    value: String,
+    placeholder: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = SgColors.TextSecondary
+        )
+        Spacer(Modifier.height(2.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = { raw ->
+                val filtered = raw.filter { it.isDigit() || it == '.' }.take(9)
+                if (filtered.count { it == '.' } <= 1) onValueChange(filtered)
+            },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = SgColors.TextPrimary),
+            cursorBrush = SolidColor(SgColors.Primary),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth(),
+            decorationBox = { innerTextField ->
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = SgColors.Background.copy(alpha = 0.6f),
+                    border = BorderStroke(1.dp, SgColors.OutlineSoft),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(32.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 8.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (value.isEmpty()) {
+                            Text(
+                                placeholder,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = SgColors.TextSecondary.copy(alpha = 0.5f)
+                            )
+                        }
+                        innerTextField()
+                    }
+                }
+            }
+        )
     }
 }
 

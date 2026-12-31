@@ -560,6 +560,7 @@ class GuardStore(context: Context) {
     private fun clearMarketState() {
         marketJob?.cancel()
         marketJob = null
+        marketVariantCache.clear()
         pendingLoadingKey = null
         marketListings = emptyList()
         marketTabState = MarketTabState()
@@ -1921,6 +1922,39 @@ class GuardStore(context: Context) {
         return withSession(hint = "搜索市场", expectedKey = key) { acc ->
             SteamApi.searchMarket(query, acc)
         }
+    }
+
+    private val marketVariantCache = mutableMapOf<String, List<MarketSearchResult>>()
+
+    /**
+     * 查询同一物品可切换的品质（CS2 磨损/StatTrak/纪念品；Dota2/TF2 等按品质前缀分组）。
+     * 只有存在多个变体时才返回非空列表；结果按基础物品名缓存。
+     */
+    suspend fun fetchMarketVariants(item: InventoryItem): List<MarketSearchResult> {
+        val base = MarketParser.variantBaseName(item.appId, item.marketHashName)
+        if (base.isBlank()) return emptyList()
+        val cacheKey = "${item.appId}:${base.lowercase()}"
+        marketVariantCache[cacheKey]?.let { return it }
+        val account = currentAccount ?: return emptyList()
+        val variants = withSession(hint = "查询物品品质", expectedKey = account.key) { acc ->
+            val buckets = if (item.appId == 730) {
+                runCatching {
+                    SteamApi.fetchMarketBuckets(item.appId, item.marketHashName, item, acc)
+                }.getOrNull().orEmpty()
+            } else {
+                emptyList()
+            }
+            if (buckets.size > 1) {
+                buckets
+            } else {
+                val results = runCatching {
+                    SteamApi.searchMarket(base, acc, count = 100)
+                }.getOrNull().orEmpty()
+                MarketParser.buildSearchVariants(results, item)
+            }
+        }
+        if (variants.isNotEmpty()) marketVariantCache[cacheKey] = variants
+        return variants
     }
 
     suspend fun fetchPriceHistory(appId: Int, marketHashName: String): MarketPriceHistory {
