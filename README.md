@@ -1,5 +1,9 @@
 # 🔐 SteamGuard
 
+<p align="center">
+  <img src="docs/images/steamguard-banner.svg" alt="SteamGuard：Steam 手机令牌、库存管理与社区市场工具" width="100%">
+</p>
+
 <div align="center">
 
 **Android Steam 手机令牌、库存与社区市场工具**
@@ -178,3 +182,11 @@ git push origin v2.6.43
 </p>
 
 图表由 Star History 根据公开 GitHub 数据生成；点击图表可查看交互版本。
+
+---
+
+<p align="center">
+  💙 <strong>致谢</strong><br>
+  感谢 <a href="https://github.com/BeyondDimension/SteamTools">SteamTools</a> 等优秀开源项目带来的启发与学习素材。<br>
+  SteamGuard 是独立项目，相关商标及服务归其各自所有者。
+</p>
