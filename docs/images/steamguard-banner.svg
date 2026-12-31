@@ -21,12 +21,12 @@
   <path d="M0 300C240 225 390 380 660 285s365-95 540-20v95H0Z" fill="#0b1421" opacity=".36"/>
   <circle cx="1025" cy="174" r="132" fill="#15283c" fill-opacity=".72" stroke="#8fc9ef" stroke-opacity=".28" stroke-width="2"/>
   <circle cx="1025" cy="174" r="113" fill="none" stroke="#8fc9ef" stroke-opacity=".16" stroke-width="1.5"/>
-  <g transform="translate(1025 158)" fill="none" stroke="url(#accent)" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="-27" cy="29" r="47" stroke-width="13"/>
-    <circle cx="51" cy="-42" r="25" stroke-width="12"/>
-    <path d="M-8 8 34-26" stroke-width="19"/>
-    <circle cx="-27" cy="29" r="18" stroke-width="9"/>
-    <circle cx="51" cy="-42" r="8" stroke-width="7"/>
+  <g transform="translate(1025 158)" stroke="url(#accent)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-5 7 34-27" fill="none" stroke-width="22"/>
+    <circle cx="-27" cy="29" r="48" fill="#172d48" stroke-width="12"/>
+    <circle cx="-27" cy="29" r="18" fill="#172d48" stroke-width="10"/>
+    <circle cx="51" cy="-42" r="25" fill="#172d48" stroke-width="12"/>
+    <circle cx="51" cy="-42" r="7" fill="#172d48" stroke-width="8"/>
   </g>
   <text x="1025" y="286" text-anchor="middle" fill="#dce8f3" font-family="Segoe UI, sans-serif" font-size="20" font-weight="700" letter-spacing="5">STEAM</text>
   <circle cx="1123" cy="82" r="5" fill="#66c0f4" opacity=".85"/>
