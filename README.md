@@ -190,3 +190,14 @@ git push origin v2.6.43
   感谢 <a href="https://github.com/BeyondDimension/SteamTools">SteamTools</a> 等优秀开源项目带来的启发与学习素材。<br>
   SteamGuard 是独立项目，相关商标及服务归其各自所有者。
 </p>
+
+## ☕ 请作者补充一点能量
+
+觉得 SteamGuard 顺手好用的话，欢迎随意打赏：请作者吃个鸡腿、喝杯冰阔乐，或者补充一点回血 token。感谢支持！
+
+<p align="center">
+  <img src="docs/images/donate-wechat.jpg" alt="微信收款二维码" width="260">&nbsp;&nbsp;&nbsp;
+  <img src="docs/images/donate-alipay.jpg" alt="支付宝收款二维码" width="260">
+</p>
+
+<p align="center"><sub>微信支付　　　　　　　　　　　　　支付宝</sub></p>
