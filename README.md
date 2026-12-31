@@ -1,10 +1,6 @@
 # 🔐 Steam 令牌（SteamGuard）
 
 <p align="center">
-  <img src="docs/images/banner.png" alt="Steam 令牌" width="100%">
-</p>
-
-<p align="center">
   <a href="https://github.com/wifi-001/SteamGuard/releases/latest"><img src="https://img.shields.io/github/v/release/wifi-001/SteamGuard?display_name=tag&style=flat-square&logo=github" alt="Latest release"></a>
   <a href="https://github.com/wifi-001/SteamGuard/stargazers"><img src="https://img.shields.io/github/stars/wifi-001/SteamGuard?style=flat-square&logo=github" alt="GitHub stars"></a>
   <a href="https://github.com/wifi-001/SteamGuard/releases"><img src="https://img.shields.io/github/downloads/wifi-001/SteamGuard/total?style=flat-square&logo=android" alt="Release downloads"></a>
@@ -19,57 +15,23 @@
 >
 > 本项目仅供个人学习与自用，请自行评估账号安全风险。
 
-## 📈 Star 趋势
-
-<p align="center">
-  <a href="https://star-history.com/#wifi-001/SteamGuard&Date">
-    <img src="https://api.star-history.com/svg?repos=wifi-001/SteamGuard&type=Date" alt="SteamGuard GitHub Star 历史趋势" width="720">
-  </a>
-</p>
-
-> 图表由 Star History 根据公开 GitHub 数据生成；点击图表可查看交互版本。
-
 > 🔗 地址中的 `/tree/main` 是 GitHub 的目录浏览路径：`tree` 表示查看某个分支或标签的文件树，`main` 表示默认分支。仓库主页使用 `https://github.com/wifi-001/SteamGuard`；查看默认分支代码时使用 `/tree/main` 也完全正常，并非多出一个名为 `tree` 的目录。
 
-## 🖼️ 界面一览
+## 📱 实机界面
 
-<p align="center">
-  <img src="docs/images/overview.png" alt="界面一览" width="100%">
-</p>
+以下图片来自 Android 实机界面，选取库存、在售与行情页面；裁剪区域避开账号标识、验证码及设备列表。
 
-> 上图是根据真实界面布局绘制的界面示意图，界面中的物品、价格、账号均为演示数据。实际界面以安装后的 APK 为准。
-
-### ➕ 添加账号
-
-<p align="center">
-  <img src="docs/images/screen-add.png" alt="添加账号" width="320">
-</p>
-
-账密登录、二维码登录、导入 maFile、粘贴 JSON 四种方式统一收进“添加账号”页面；进入登录流程后返回键会逐层退出，不会直接关掉应用。
-
-### 🎒 库存
-
-<p align="center">
-  <img src="docs/images/screen-inventory.png" alt="库存" width="320">
-</p>
-
-按 CS2 / DOTA2 等游戏分类，支持搜索、库存内搜索与社区市场搜索切换、堆叠拆分、长按查看行情、收藏关注（收藏列表支持长按拖拽排序）。库存与市场搜索状态在切换 Tab 时会保留，不会每次都重新请求。
-
-### 🏷️ 在售
-
-<p align="center">
-  <img src="docs/images/screen-market.png" alt="在售" width="320">
-</p>
-
-在售列表支持合并显示、批量下架、取消选中，再次点击底部“在售”切换合并 / 拆分。卡片显示售价、预计到手价与上架状态，长按可查看物品行情。
+| 📦 库存 | 🏷️ 在售 |
+|:---:|:---:|
+| <img src="docs/images/inventory.jpg" alt="实机库存页面" width="360"> | <img src="docs/images/market.jpg" alt="实机在售页面" width="360"> |
 
 ### 📊 物品行情
 
 <p align="center">
-  <img src="docs/images/screen-quote.png" alt="物品行情" width="320">
+  <img src="docs/images/quote.jpg" alt="实机物品行情页面" width="520">
 </p>
 
-订单簿（在售 / 求购各 20 档）、价格走势（1 周 / 1 月 / 1 年 / 全部）、手续费与到手价计算、低价提醒、收藏关注。行情页右上角可收藏物品；在库存页切换到市场搜索、搜索框为空时显示收藏列表。
+> 点击图片可查看大图。账号、库存物品和价格会随实际使用变化。
 
 ## ✨ 功能
 
@@ -98,10 +60,6 @@
   - 账号合并、密码保存、账号切换
 - **行情**
   - 订单簿、价格历史、手续费计算、低价提醒、收藏关注
-
-## 📸 截图说明
-
-由于本项目的截图由自动化工具生成时带有调试标注，README 中的图片为按真实界面布局绘制的**界面示意图**，仅用于说明界面结构和交互。若需要实机截图，可在安装 APK 后自行截取并替换 `docs/images/` 下的图片。
 
 ## 📦 下载与安装
 
@@ -235,3 +193,13 @@ app/src/test/                 单元测试（85 项）
 
 - 发布前请确认 `versionCode` / `versionName` 与变更记录一致。
 - 问题反馈：请在 GitHub Issues 中说明复现步骤、设备型号和 Android 版本。
+
+## 📈 Star 趋势
+
+<p align="center">
+  <a href="https://star-history.com/#wifi-001/SteamGuard&Date">
+    <img src="https://api.star-history.com/svg?repos=wifi-001/SteamGuard&type=Date" alt="SteamGuard GitHub Star 历史趋势" width="720">
+  </a>
+</p>
+
+> 图表由 Star History 根据公开 GitHub 数据生成；点击图表可查看交互版本。
