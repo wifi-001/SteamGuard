@@ -93,24 +93,9 @@ git push origin v2.6.43
 
 将示例版本替换为实际发布版本。构建进度可在 GitHub Actions 查看；成功后到 Releases 检查 APK 附件。手动发布时，可在 **Releases → Draft a new release** 选择标签、填写说明并上传 APK。
 
-## 仓库结构
+## 开发与构建
 
-```text
-SteamGuard/
-├── app/
-│   └── src/
-│       ├── main/                 Android 应用源码与资源
-│       └── test/                 JVM 单元测试
-├── docs/
-│   └── images/                  README 实机截图
-├── .github/workflows/           APK 构建与 Release 工作流
-├── app/build.gradle.kts         Android、版本及签名配置
-├── build.gradle.kts             根项目构建配置
-├── settings.gradle.kts          Gradle 项目设置
-└── README.md                    项目说明
-```
-
-主要代码位于 `app/src/main/java/com/dsh/steamguard/`：`MainActivity.kt` 负责界面入口，`GuardStore.kt` 管理应用状态与会话，`SteamApi.kt` / `SteamHttp.kt` 负责网络请求，`Vault.kt` 负责本地加密存储；各页面分别由库存、在售、确认、行情和账号相关 Kotlin 文件实现。项目包含 **85 项 JVM 单元测试**。
+应用源码、构建设置和自动发布工作流均位于本仓库。核心模块涵盖 Compose 界面、Steam 网络请求、账号会话、本地加密存储、库存、市场、交易确认与验证器管理；项目包含 **85 项 JVM 单元测试**。
 
 ## 数据与隐私
 
