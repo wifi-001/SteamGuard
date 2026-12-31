@@ -1,17 +1,37 @@
-# Steam 令牌（SteamGuard）
+# 🔐 Steam 令牌（SteamGuard）
 
 <p align="center">
   <img src="docs/images/banner.png" alt="Steam 令牌" width="100%">
 </p>
 
+<p align="center">
+  <a href="https://github.com/wifi-001/SteamGuard/releases/latest"><img src="https://img.shields.io/github/v/release/wifi-001/SteamGuard?display_name=tag&style=flat-square&logo=github" alt="Latest release"></a>
+  <a href="https://github.com/wifi-001/SteamGuard/stargazers"><img src="https://img.shields.io/github/stars/wifi-001/SteamGuard?style=flat-square&logo=github" alt="GitHub stars"></a>
+  <a href="https://github.com/wifi-001/SteamGuard/releases"><img src="https://img.shields.io/github/downloads/wifi-001/SteamGuard/total?style=flat-square&logo=android" alt="Release downloads"></a>
+  <img src="https://img.shields.io/badge/Android-26%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 26+">
+  <img src="https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin 2.0.21">
+</p>
+
 一个自用的 Android Steam 手机令牌 / 库存与社区市场工具，使用 **Kotlin + Jetpack Compose** 编写。  
 支持 TOTP 验证码、Steam 账号登录、库存与在售管理、社区市场行情、批量确认、账号资料与设备管理等功能。
 
-> 本项目不是 Valve 官方应用，与 Valve Corporation 没有关联。Steam、Steam Guard 等名称和标识归 Valve 所有。
+> ⚠️ 本项目不是 Valve 官方应用，与 Valve Corporation 没有关联。Steam、Steam Guard 等名称和标识归 Valve 所有。
 >
 > 本项目仅供个人学习与自用，请自行评估账号安全风险。
 
-## 界面一览
+## 📈 Star 趋势
+
+<p align="center">
+  <a href="https://star-history.com/#wifi-001/SteamGuard&Date">
+    <img src="https://api.star-history.com/svg?repos=wifi-001/SteamGuard&type=Date" alt="SteamGuard GitHub Star 历史趋势" width="720">
+  </a>
+</p>
+
+> 图表由 Star History 根据公开 GitHub 数据生成；点击图表可查看交互版本。
+
+> 🔗 地址中的 `/tree/main` 是 GitHub 的目录浏览路径：`tree` 表示查看某个分支或标签的文件树，`main` 表示默认分支。仓库主页使用 `https://github.com/wifi-001/SteamGuard`；查看默认分支代码时使用 `/tree/main` 也完全正常，并非多出一个名为 `tree` 的目录。
+
+## 🖼️ 界面一览
 
 <p align="center">
   <img src="docs/images/overview.png" alt="界面一览" width="100%">
@@ -19,7 +39,7 @@
 
 > 上图是根据真实界面布局绘制的界面示意图，界面中的物品、价格、账号均为演示数据。实际界面以安装后的 APK 为准。
 
-### 添加账号
+### ➕ 添加账号
 
 <p align="center">
   <img src="docs/images/screen-add.png" alt="添加账号" width="320">
@@ -27,7 +47,7 @@
 
 账密登录、二维码登录、导入 maFile、粘贴 JSON 四种方式统一收进“添加账号”页面；进入登录流程后返回键会逐层退出，不会直接关掉应用。
 
-### 库存
+### 🎒 库存
 
 <p align="center">
   <img src="docs/images/screen-inventory.png" alt="库存" width="320">
@@ -35,7 +55,7 @@
 
 按 CS2 / DOTA2 等游戏分类，支持搜索、库存内搜索与社区市场搜索切换、堆叠拆分、长按查看行情、收藏关注（收藏列表支持长按拖拽排序）。库存与市场搜索状态在切换 Tab 时会保留，不会每次都重新请求。
 
-### 在售
+### 🏷️ 在售
 
 <p align="center">
   <img src="docs/images/screen-market.png" alt="在售" width="320">
@@ -43,7 +63,7 @@
 
 在售列表支持合并显示、批量下架、取消选中，再次点击底部“在售”切换合并 / 拆分。卡片显示售价、预计到手价与上架状态，长按可查看物品行情。
 
-### 物品行情
+### 📊 物品行情
 
 <p align="center">
   <img src="docs/images/screen-quote.png" alt="物品行情" width="320">
@@ -51,7 +71,7 @@
 
 订单簿（在售 / 求购各 20 档）、价格走势（1 周 / 1 月 / 1 年 / 全部）、手续费与到手价计算、低价提醒、收藏关注。行情页右上角可收藏物品；在库存页切换到市场搜索、搜索框为空时显示收藏列表。
 
-## 功能
+## ✨ 功能
 
 - **Steam 令牌**
   - TOTP 验证码、倒计时、令牌导入（maFile / JSON / 粘贴）
@@ -79,11 +99,20 @@
 - **行情**
   - 订单簿、价格历史、手续费计算、低价提醒、收藏关注
 
-## 截图说明
+## 📸 截图说明
 
 由于本项目的截图由自动化工具生成时带有调试标注，README 中的图片为按真实界面布局绘制的**界面示意图**，仅用于说明界面结构和交互。若需要实机截图，可在安装 APK 后自行截取并替换 `docs/images/` 下的图片。
 
-## 构建
+## 📦 下载与安装
+
+1. 打开[最新 Release](https://github.com/wifi-001/SteamGuard/releases/latest)。
+2. 下载该版本附件中的 APK（文件名通常为 `SteamGuard-v版本号.apk`）。
+3. 在 Android 设备上安装；系统可能会提示允许从当前来源安装应用。
+4. 若 Release 页面没有 APK 附件，请查看该版本的 Actions 构建记录。
+
+⚠️ 当前仓库 Release 构建使用 Android debug 签名，适合测试分发。不同构建生成的 debug 签名可能不同，更新时若出现签名冲突，先卸载旧测试版再安装；正式长期分发前应配置固定的 release keystore。
+
+## 🛠️ 本地构建
 
 环境要求：
 
@@ -103,7 +132,24 @@ APK 输出：`app/build/outputs/apk/release/app-release.apk`
 >
 > 项目未包含 Gradle Wrapper（`gradlew`）和本机 AAPT2 适配脚本；在装有 Android SDK 35 的标准环境中，用 Android Studio 打开或使用 Gradle 8.14 构建即可。若在非 x86_64 环境构建遇到 AAPT2 问题，可设置 `android.aapt2FromMavenOverride` 指向适合本机的 AAPT2 可执行文件。
 
-## 项目结构
+## 🚀 创建 GitHub Release
+
+仓库已配置 `.github/workflows/release.yml`：推送符合 `v*` 格式的版本标签后，GitHub Actions 会运行单元测试、构建 Release APK，并把 APK 附加到同名 GitHub Release。
+
+发布前检查 `app/build.gradle.kts` 中的 `versionName` / `versionCode`，然后在仓库根目录运行：
+
+```bash
+git switch main
+git pull --ff-only
+git tag -a v2.6.43 -m "SteamGuard 2.6.43"
+git push origin v2.6.43
+```
+
+把示例版本换成准备发布的版本。推送标签后，在 GitHub 仓库的 **Actions** 页查看工作流；成功后进入 **Releases** 查看自动创建的版本和 APK 附件。GitHub Desktop 中也可通过 **Repository → Create Tag…** 创建标签，再用 **Push origin** 推送标签。
+
+若要手动附加文件：打开 **Releases → Draft a new release**，选择或创建对应版本标签，填写标题与说明，在附件区域拖入 APK，最后点击 **Publish release**。APK 是独立发布资产，不需要先提交进 Git 仓库。
+
+## 📂 项目结构
 
 ```
 app/src/main/java/com/dsh/steamguard/
@@ -124,7 +170,7 @@ app/src/main/java/com/dsh/steamguard/
 app/src/test/                 单元测试（85 项）
 ```
 
-## 数据与安全
+## 🔒 数据与安全
 
 - 账号令牌、密码和缓存数据保存在应用私有目录，使用 Android Keystore 加密（`Vault.kt`）；应用未开启系统备份。
 - 应用不包含统计 SDK、广告 SDK 或自建后端；所有请求直接发往 Steam 官方域名。
@@ -132,7 +178,7 @@ app/src/test/                 单元测试（85 项）
 - 应用使用域名前置 / 网络加速与本地缓存以提升连接稳定性，请自行评估网络环境风险。
 - 本项目为个人自用工具，请自行评估账号安全风险，不要在不可信设备上保存重要账号。
 
-## 版本
+## 🧾 版本
 
 当前版本：`2.6.42`（versionCode 98）
 
@@ -185,7 +231,7 @@ app/src/test/                 单元测试（85 项）
 - 2.3.x–2.4.x：账号资料、设备管理、钱包、确认与库存优化
 - 2.0.x：基础令牌、库存、市场与确认功能
 
-## 说明
+## 💬 反馈
 
-- 发布前请确认 `versionCode` / `versionName` 与 `CHANGELOG`（如需要）一致。
+- 发布前请确认 `versionCode` / `versionName` 与变更记录一致。
 - 问题反馈：请在 GitHub Issues 中说明复现步骤、设备型号和 Android 版本。
