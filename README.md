@@ -171,7 +171,7 @@ git push origin v2.6.43
 
 ## 💬 反馈
 
-遇到问题或希望改进功能，请到 [GitHub Issues](https://github.com/wifi-001/SteamGuard/issues) 提交说明，尽量附上复现步骤、设备型号和 Android 版本。
+遇到问题或希望改进功能，请到 [GitHub Issues](https://github.com/wifi-001/SteamGuard/issues) 提交说明，会适当处理。
 
 ## ☕ 为作者补充一点能量
 
