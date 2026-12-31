@@ -20,33 +20,21 @@ SteamGuard 是一款使用 **Kotlin + Jetpack Compose** 编写的 Android 应用
 
 以下均为用户提供的 Android 实机原图，直接展示完整页面，未裁切、未打码。账号和市场内容为截图时的真实数据，实际显示会随账号及市场变化。
 
-| 库存 | 市场搜索 |
-|:---:|:---:|
-| <img src="docs/images/inventory.jpg" alt="库存页面实机截图" width="320"> | <img src="docs/images/market-search.jpg" alt="市场搜索实机截图" width="320"> |
+| 库存 | 市场搜索 | 在售管理 | 物品行情 |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/inventory.jpg" alt="库存页面实机截图" width="105"> | <img src="docs/images/market-search.jpg" alt="市场搜索实机截图" width="105"> | <img src="docs/images/market.jpg" alt="在售页面实机截图" width="105"> | <img src="docs/images/sell-item.jpg" alt="物品行情实机截图" width="105"> |
 
-| 在售管理 | 物品行情 |
-|:---:|:---:|
-| <img src="docs/images/market.jpg" alt="在售页面实机截图" width="320"> | <img src="docs/images/sell-item.jpg" alt="物品行情实机截图" width="320"> |
+| 库存批量选择 | 确认列表 | 账号资料 | 登录设备 |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/inventory-select.jpg" alt="库存批量选择实机截图" width="105"> | <img src="docs/images/confirmations-list.jpg" alt="确认列表实机截图" width="105"> | <img src="docs/images/account.jpg" alt="账号资料实机截图" width="105"> | <img src="docs/images/devices.jpg" alt="登录设备管理实机截图" width="105"> |
 
-| 库存批量选择 | 确认列表 |
-|:---:|:---:|
-| <img src="docs/images/inventory-select.jpg" alt="库存批量选择实机截图" width="320"> | <img src="docs/images/confirmations-list.jpg" alt="确认列表实机截图" width="320"> |
-
-| 账号资料 | 登录设备 |
-|:---:|:---:|
-| <img src="docs/images/account.jpg" alt="账号资料实机截图" width="320"> | <img src="docs/images/devices.jpg" alt="登录设备管理实机截图" width="320"> |
-
-| 添加账号 | 扫码登录 |
-|:---:|:---:|
-| <img src="docs/images/redeem-dialog.jpg" alt="添加账号实机截图" width="320"> | <img src="docs/images/redeem.jpg" alt="扫码登录实机截图" width="320"> |
-
-| 登录请求 | 兑换密钥 |
-|:---:|:---:|
-| <img src="docs/images/login-request.jpg" alt="待批准登录请求实机截图" width="320"> | <img src="docs/images/add-account-dialog.jpg" alt="账号页兑换密钥弹窗实机截图" width="320"> |
+| 添加账号 | 扫码登录 | 登录请求 | 兑换密钥 |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/add-account-dialog.jpg" alt="添加账号实机截图" width="105"> | <img src="docs/images/redeem.jpg" alt="扫码登录实机截图" width="105"> | <img src="docs/images/login-request.jpg" alt="待批准登录请求实机截图" width="105"> | <img src="docs/images/add-account-dialog.jpg" alt="账号页兑换密钥弹窗实机截图" width="105"> |
 
 | 物品上架与行情 |
 |:---:|
-| <img src="docs/images/sell-item-detail.jpg" alt="物品上架与行情实机截图" width="320"> |
+| <img src="docs/images/sell-item-detail.jpg" alt="物品上架与行情实机截图" width="105"> |
 
 ## 标签页与快捷操作
 
@@ -54,7 +42,7 @@ SteamGuard 是一款使用 **Kotlin + Jetpack Compose** 编写的 Android 应用
 
 ### 📦 库存
 
-<img src="docs/images/inventory.jpg" alt="库存标签页实机截图" width="320">
+<img src="docs/images/inventory.jpg" alt="库存标签页实机截图" width="180">
 
 按游戏与物品类型浏览 Steam 库存，显示物品图片、名称、数量和可用参考价。右上筛选入口打开游戏/物品分类；搜索框默认筛选本地库存。
 
@@ -67,7 +55,7 @@ SteamGuard 是一款使用 **Kotlin + Jetpack Compose** 编写的 Android 应用
 
 ### 🏷️ 在售
 
-<img src="docs/images/market.jpg" alt="在售标签页实机截图" width="320">
+<img src="docs/images/market.jpg" alt="在售标签页实机截图" width="180">
 
 查看当前账号在 Steam 社区市场挂售的物品、数量、售价与预计到手价。
 
@@ -78,7 +66,7 @@ SteamGuard 是一款使用 **Kotlin + Jetpack Compose** 编写的 Android 应用
 
 ### ✅ 确认
 
-<img src="docs/images/confirmations-list.jpg" alt="确认标签页实机截图" width="320">
+<img src="docs/images/confirmations-list.jpg" alt="确认标签页实机截图" width="180">
 
 集中查看 Steam 待处理的交易与市场确认请求，显示请求摘要、时间和物品信息。
 
@@ -89,7 +77,7 @@ SteamGuard 是一款使用 **Kotlin + Jetpack Compose** 编写的 Android 应用
 
 ### 👤 账号
 
-<img src="docs/images/account.jpg" alt="账号标签页实机截图" width="320">
+<img src="docs/images/account.jpg" alt="账号标签页实机截图" width="180">
 
 账号页展示 Steam 动态令牌、倒计时和账号资料，也集中放置验证器、设备与密钥工具。
 
