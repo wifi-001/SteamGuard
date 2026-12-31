@@ -23,29 +23,29 @@ Android 实机截图按使用场景分组；图片以小尺寸预览并留出间
 ### 主要标签页
 
 <p align="center">
-  <a href="docs/images/inventory.jpg"><img src="docs/images/inventory.jpg" alt="库存" width="165"></a>&nbsp;&nbsp;
-  <a href="docs/images/market.jpg"><img src="docs/images/market.jpg" alt="在售" width="165"></a>&nbsp;&nbsp;
-  <a href="docs/images/confirmations-list.jpg"><img src="docs/images/confirmations-list.jpg" alt="确认" width="165"></a>&nbsp;&nbsp;
-  <a href="docs/images/account.jpg"><img src="docs/images/account.jpg" alt="账号" width="165"></a>
+  <a href="docs/images/inventory.jpg"><img src="docs/images/inventory.jpg" alt="库存" width="190"></a>&nbsp;&nbsp;
+  <a href="docs/images/market.jpg"><img src="docs/images/market.jpg" alt="在售" width="190"></a>&nbsp;&nbsp;
+  <a href="docs/images/confirmations-list.jpg"><img src="docs/images/confirmations-list.jpg" alt="确认" width="190"></a>&nbsp;&nbsp;
+  <a href="docs/images/account.jpg"><img src="docs/images/account.jpg" alt="账号" width="190"></a>
 </p>
 
 ### 搜索、行情与物品操作
 
 <p align="center">
-  <a href="docs/images/market-search.jpg"><img src="docs/images/market-search.jpg" alt="市场搜索" width="165"></a>&nbsp;&nbsp;
-  <a href="docs/images/sell-item.jpg"><img src="docs/images/sell-item.jpg" alt="物品行情" width="165"></a>&nbsp;&nbsp;
-  <a href="docs/images/inventory-select.jpg"><img src="docs/images/inventory-select.jpg" alt="库存批量选择" width="165"></a>&nbsp;&nbsp;
-  <a href="docs/images/sell-item-detail.jpg"><img src="docs/images/sell-item-detail.jpg" alt="物品上架" width="165"></a>
+  <a href="docs/images/market-search.jpg"><img src="docs/images/market-search.jpg" alt="市场搜索" width="190"></a>&nbsp;&nbsp;
+  <a href="docs/images/sell-item.jpg"><img src="docs/images/sell-item.jpg" alt="物品行情" width="190"></a>&nbsp;&nbsp;
+  <a href="docs/images/inventory-select.jpg"><img src="docs/images/inventory-select.jpg" alt="库存批量选择" width="190"></a>&nbsp;&nbsp;
+  <a href="docs/images/sell-item-detail.jpg"><img src="docs/images/sell-item-detail.jpg" alt="物品上架" width="190"></a>
 </p>
 
 ### 账号与登录流程
 
 <p align="center">
-  <a href="docs/images/devices.jpg"><img src="docs/images/devices.jpg" alt="登录设备管理" width="130"></a>&nbsp;&nbsp;
-  <a href="docs/images/add-account-dialog.jpg"><img src="docs/images/add-account-dialog.jpg" alt="添加账号方式" width="130"></a>&nbsp;&nbsp;
-  <a href="docs/images/redeem.jpg"><img src="docs/images/redeem.jpg" alt="扫码登录" width="130"></a>&nbsp;&nbsp;
-  <a href="docs/images/login-request.jpg"><img src="docs/images/login-request.jpg" alt="待批准登录请求" width="130"></a>&nbsp;&nbsp;
-  <a href="docs/images/redeem-dialog.jpg"><img src="docs/images/redeem-dialog.jpg" alt="兑换密钥" width="130"></a>
+  <a href="docs/images/devices.jpg"><img src="docs/images/devices.jpg" alt="登录设备管理" width="155"></a>&nbsp;&nbsp;
+  <a href="docs/images/add-account-dialog.jpg"><img src="docs/images/add-account-dialog.jpg" alt="添加账号方式" width="155"></a>&nbsp;&nbsp;
+  <a href="docs/images/redeem.jpg"><img src="docs/images/redeem.jpg" alt="扫码登录" width="155"></a>&nbsp;&nbsp;
+  <a href="docs/images/login-request.jpg"><img src="docs/images/login-request.jpg" alt="待批准登录请求" width="155"></a>&nbsp;&nbsp;
+  <a href="docs/images/redeem-dialog.jpg"><img src="docs/images/redeem-dialog.jpg" alt="兑换密钥" width="155"></a>
 </p>
 
 ## 标签页与快捷操作
