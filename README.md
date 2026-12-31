@@ -173,6 +173,17 @@ git push origin v2.6.43
 
 遇到问题或希望改进功能，请到 [GitHub Issues](https://github.com/wifi-001/SteamGuard/issues) 提交说明，尽量附上复现步骤、设备型号和 Android 版本。
 
+## ☕ 为作者补充一点能量
+
+觉得 SteamGuard 顺手好用的话，欢迎随意打赏，给大肥鱼赞助点Token。感谢支持！
+
+<p align="center">
+  <img src="docs/images/donate-wechat.jpg" alt="微信收款二维码" width="260">&nbsp;&nbsp;&nbsp;
+  <img src="docs/images/donate-alipay.jpg" alt="支付宝收款二维码" width="260">
+</p>
+
+<p align="center"><sub></sub></p>
+
 ## ⭐ Star 趋势
 
 <p align="center">
@@ -184,17 +195,6 @@ git push origin v2.6.43
 图表由 Star History 根据公开 GitHub 数据生成；点击图表可查看交互版本。
 
 ---
-
-## ☕ 为作者补充一点能量
-
-觉得 SteamGuard 顺手好用的话，欢迎随意打赏，给大肥鱼赞助点Token。感谢支持！
-
-<p align="center">
-  <img src="docs/images/donate-wechat.jpg" alt="微信收款二维码" width="260">&nbsp;&nbsp;&nbsp;
-  <img src="docs/images/donate-alipay.jpg" alt="支付宝收款二维码" width="260">
-</p>
-
-<p align="center"><sub></sub></p>
 
 <p align="center">
   💙 <strong>致谢</strong><br>
