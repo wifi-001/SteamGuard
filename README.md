@@ -192,8 +192,6 @@ git push origin v2.6.43
   </a>
 </p>
 
-图表由 Star History 根据公开 GitHub 数据生成；点击图表可查看交互版本。
-
 ---
 
 <p align="center">
